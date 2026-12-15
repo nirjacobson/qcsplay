@@ -1,6 +1,8 @@
 #include "application.h"
 #include "player/player.h"
 
+#include <QFile>
+
 Application::Application(int &argc, char **argv, int flags)
     : QApplication(argc, argv, flags)
     , _paused(false)
@@ -10,6 +12,24 @@ Application::Application(int &argc, char **argv, int flags)
     , _player(nullptr)
 {
     setupChromasound();
+}
+
+const QString Application::DefaultStyleSheetPath = ":/styles/modern.css";
+
+QString Application::defaultStyleSheet()
+{
+    QFile file(DefaultStyleSheetPath);
+
+    if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        return QString::fromUtf8(file.readAll());
+    }
+
+    return QString();
+}
+
+void Application::applyDefaultStyleSheet()
+{
+    setStyleSheet(defaultStyleSheet());
 }
 
 Application::~Application()

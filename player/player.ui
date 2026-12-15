@@ -54,11 +54,11 @@
            <height>23</height>
           </size>
          </property>
-         <property name="styleSheet">
-          <string notr="true">font-weight: bold</string>
+         <property name="toolTip">
+          <string>Add files</string>
          </property>
          <property name="text">
-          <string>+</string>
+          <string/>
          </property>
          <property name="autoRaise">
           <bool>false</bool>

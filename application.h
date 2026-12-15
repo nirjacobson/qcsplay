@@ -29,6 +29,10 @@ class Application : public QApplication
 
         static bool isRaspberryPi();
 
+        static const QString DefaultStyleSheetPath;
+        static QString defaultStyleSheet();
+        void applyDefaultStyleSheet();
+
         void pause();
         bool paused() const;
         void stop();

@@ -4,8 +4,9 @@
 int main(int argc, char *argv[])
 {
     Application a(argc, argv);
-    Player p(nullptr, &a);
     a.setStyle("fusion");
+    a.applyDefaultStyleSheet();
+    Player p(nullptr, &a);
     a.setWindow(&p);
     a.showWindow();
 

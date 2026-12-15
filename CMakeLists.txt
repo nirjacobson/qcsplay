@@ -119,6 +119,11 @@ set(PROJECT_SOURCES
     dialogs/settings/outputdevicesettingswidget.h
     dialogs/settings/outputdevicesettingswidget.cpp
     dialogs/settings/outputdevicesettingswidget.ui
+    common/transporticonengine.h
+    common/transporticonengine.cpp
+    common/symboliconengine.h
+    common/symboliconengine.cpp
+    resources.qrc
 )
 
 if (LINUX)

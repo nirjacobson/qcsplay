@@ -1,5 +1,7 @@
 #include "player.h"
 #include "ui_player.h"
+#include "common/transporticonengine.h"
+#include "common/symboliconengine.h"
 
 Player::Player(QWidget *parent, Application* app)
     : QMainWindow(parent)
@@ -13,11 +15,16 @@ Player::Player(QWidget *parent, Application* app)
 
     setAcceptDrops(true);
 
-    ui->openButton->setIcon(ui->playButton->style()->standardIcon(QStyle::SP_DirOpenIcon));
-    ui->prevButton->setIcon(ui->playButton->style()->standardIcon(QStyle::SP_MediaSkipBackward));
-    ui->playButton->setIcon(ui->playButton->style()->standardIcon(QStyle::SP_MediaPlay));
-    ui->stopButton->setIcon(ui->playButton->style()->standardIcon(QStyle::SP_MediaStop));
-    ui->nextButton->setIcon(ui->playButton->style()->standardIcon(QStyle::SP_MediaSkipForward));
+    ui->openButton->setIcon(SymbolIconEngine::icon(SymbolIconEngine::Folder, ui->openButton));
+    ui->addButton->setIcon(SymbolIconEngine::icon(SymbolIconEngine::Plus, ui->addButton));
+    ui->prevButton->setIcon(TransportIconEngine::icon(TransportIconEngine::Previous, ui->prevButton));
+    ui->playButton->setIcon(TransportIconEngine::icon(TransportIconEngine::Play, ui->playButton));
+    ui->stopButton->setIcon(TransportIconEngine::icon(TransportIconEngine::Stop, ui->stopButton));
+    ui->nextButton->setIcon(TransportIconEngine::icon(TransportIconEngine::Next, ui->nextButton));
+
+    // Fit the position readout to the stylesheet's font.
+    const QFontMetrics positionMetrics(ui->positionLabel->font());
+    ui->positionLabel->setFixedWidth(positionMetrics.horizontalAdvance("00:00/00:00") + ui->positionLabel->margin() * 2 + 8);
 
     ui->playlistTableView->setModel(&_playlistTableModel);
     ui->playlistTableView->setColumnWidth(3, 64);
@@ -124,7 +131,7 @@ void Player::play(const int index)
         ui->playlistTableView->selectionModel()->setCurrentIndex(_playlistTableModel.index(index, 0), QItemSelectionModel::ClearAndSelect);
         _app->chromasound().play(vgm, 0, 0);
     }
-    ui->playButton->setIcon(ui->playButton->style()->standardIcon(QStyle::SP_MediaPause));
+    ui->playButton->setIcon(TransportIconEngine::icon(TransportIconEngine::Pause, ui->playButton));
     _timer.start();
 
 }
@@ -148,7 +155,7 @@ void Player::playPause()
         }
     }
 
-    ui->playButton->setIcon(ui->playButton->style()->standardIcon(_isPlaying ? QStyle::SP_MediaPause : QStyle::SP_MediaPlay));
+    ui->playButton->setIcon(TransportIconEngine::icon(_isPlaying ? TransportIconEngine::Pause : TransportIconEngine::Play, ui->playButton));
 }
 
 void Player::stop()
@@ -157,7 +164,7 @@ void Player::stop()
     _isPaused = false;
     _currentTrack = 0;
     _app->chromasound().stop();
-    ui->playButton->setIcon(ui->playButton->style()->standardIcon(QStyle::SP_MediaPlay));
+    ui->playButton->setIcon(TransportIconEngine::icon(TransportIconEngine::Play, ui->playButton));
     _timer.stop();
     frame();
 }
@@ -249,7 +256,7 @@ void Player::frame()
 void Player::chromasoundStopped()
 {
     _isPlaying = false;
-    ui->playButton->setIcon(ui->playButton->style()->standardIcon(QStyle::SP_MediaPlay));
+    ui->playButton->setIcon(TransportIconEngine::icon(TransportIconEngine::Play, ui->playButton));
     _timer.stop();
     frame();
 }

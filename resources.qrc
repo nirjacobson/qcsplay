@@ -1,0 +1,10 @@
+<RCC>
+    <qresource prefix="/">
+        <file>icons/ui/check.svg</file>
+        <file>icons/ui/chevron-down.svg</file>
+        <file>icons/ui/chevron-down-disabled.svg</file>
+        <file>icons/ui/chevron-up.svg</file>
+        <file>icons/ui/chevron-up-disabled.svg</file>
+        <file>styles/modern.css</file>
+    </qresource>
+</RCC>
