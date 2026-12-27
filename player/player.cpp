@@ -71,7 +71,7 @@ PlaylistItem Player::getVGMPlaylistItem(const QString& path)
     GD3 gd3 = GD3::parseGd3(path);
 
     QFile file(path);
-    file.open(QIODevice::ReadOnly);
+    (void)file.open(QIODevice::ReadOnly);
 
     QDataStream in(&file);
     in.setByteOrder(QDataStream::LittleEndian);
@@ -115,7 +115,7 @@ void Player::play(const int index)
     QFileInfo fileInfo(file);
 
     if (fileInfo.suffix().toLower() == "vgm") {
-        file.open(QIODevice::ReadOnly);
+        (void)file.open(QIODevice::ReadOnly);
         QByteArray vgm = file.readAll();
         file.close();
 
@@ -275,7 +275,7 @@ void Player::settingsTriggered()
 QByteArray Player::pcmToVgm(const QString& path)
 {
     QFile file(path);
-    file.open(QIODevice::ReadOnly);
+    (void)file.open(QIODevice::ReadOnly);
 
     QByteArray pcm = file.readAll();
 

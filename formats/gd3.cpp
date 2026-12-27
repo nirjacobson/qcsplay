@@ -3,7 +3,7 @@
 GD3 GD3::parseGd3(const QString& path)
 {
     QFile vgmFile(path);
-    vgmFile.open(QIODevice::ReadOnly);
+    (void)vgmFile.open(QIODevice::ReadOnly);
 
     QDataStream vgm(&vgmFile);
     vgm.setByteOrder(QDataStream::LittleEndian);
