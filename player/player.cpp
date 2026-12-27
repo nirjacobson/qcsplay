@@ -27,7 +27,7 @@ Player::Player(QWidget *parent, Application* app)
     ui->positionLabel->setFixedWidth(positionMetrics.horizontalAdvance("00:00/00:00") + ui->positionLabel->margin() * 2 + 8);
 
     ui->playlistTableView->setModel(&_playlistTableModel);
-    ui->playlistTableView->setColumnWidth(3, 64);
+    ui->playlistTableView->setColumnWidth(3, 72);
     ui->playlistTableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     ui->playlistTableView->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Fixed);
     ui->playlistTableView->setSelectionBehavior(QAbstractItemView::SelectionBehavior::SelectRows);
