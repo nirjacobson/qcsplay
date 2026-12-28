@@ -24,8 +24,7 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 if (WIN32)
     include_directories("C:/application-libraries/qcsplay/install/include")
 elseif (APPLE)
-    include_directories("/System/Volumes/Data/usr/local/include"
-                        "/System/Volumes/Data/usr/local/include/libbson-1.0")
+    include_directories("/opt/application-libraries/qcsplay/install/include")
 endif()
 
 
@@ -186,8 +185,8 @@ elseif (WIN32)
             "C:/application-libraries/qcsplay/install/lib/z.lib")
 elseif (APPLE)
     target_link_libraries(Qcsplay PRIVATE Qt${QT_VERSION_MAJOR}::Widgets
-                                                "/System/Volumes/Data/usr/local/lib/libportaudio.dylib"
-                                                "/System/Volumes/Data/usr/local/lib/libz.dylib")
+                                                "/opt/application-libraries/qcsplay/install/lib/libportaudio.dylib"
+                                                "/opt/application-libraries/qcsplay/install/lib/libz.dylib")
 endif()
 
 
