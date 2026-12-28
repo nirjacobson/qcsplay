@@ -22,13 +22,7 @@ find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets)
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 
 if (WIN32)
-    if (WIN32_ARM)
-        include_directories("C:/Program Files (Arm)/portaudio/include"
-                            "C:/Program Files (Arm)/zlib/include")
-    else()
-        include_directories("C:/Program Files/portaudio/include"
-                            "C:/Program Files/zlib/include")
-    endif()
+    include_directories("C:/application-libraries/qcsplay/install/include")
 elseif (APPLE)
     include_directories("/System/Volumes/Data/usr/local/include"
                         "/System/Volumes/Data/usr/local/include/libbson-1.0")
@@ -187,15 +181,9 @@ if (LINUX)
                                                 /usr/lib64/libportaudio.so
                                                 /usr/lib64/libz.so)
 elseif (WIN32)
-    if (WIN32_ARM)
-        target_link_libraries(Qcsplay PRIVATE Qt${QT_VERSION_MAJOR}::Widgets
-                                                    "C:/Program Files (Arm)/portaudio/lib/portaudio_x64.lib"
-                                                    "C:/Program Files (Arm)/zlib/lib/zlib.lib")
-    else()
-        target_link_libraries(Qcsplay PRIVATE Qt${QT_VERSION_MAJOR}::Widgets
-                                                    "C:/Program Files/portaudio/lib/portaudio_x64.lib"
-                                                    "C:/Program Files/zlib/lib/zlib.lib")
-    endif()
+    target_link_libraries(Qcsplay PRIVATE Qt${QT_VERSION_MAJOR}::Widgets
+            "C:/application-libraries/qcsplay/install/lib/portaudio_x64.lib"
+            "C:/application-libraries/qcsplay/install/lib/z.lib")
 elseif (APPLE)
     target_link_libraries(Qcsplay PRIVATE Qt${QT_VERSION_MAJOR}::Widgets
                                                 "/System/Volumes/Data/usr/local/lib/libportaudio.dylib"
