@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.5)
 
-project(qcsplay VERSION 0.1 LANGUAGES CXX)
+project(Qcsplay VERSION 0.1 LANGUAGES CXX)
 
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
@@ -143,13 +143,13 @@ endif()
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
     if (WIN32)
         set(app_icon_resource_windows "${CMAKE_CURRENT_SOURCE_DIR}/resources/qcsplay.rc")
-        qt_add_executable(qcsplay
+        qt_add_executable(Qcsplay
             MANUAL_FINALIZATION
             ${PROJECT_SOURCES}
             ${app_icon_resource_windows}
         )
     elseif (LINUX)
-        qt_add_executable(qcsplay
+        qt_add_executable(Qcsplay
             MANUAL_FINALIZATION
             ${PROJECT_SOURCES}
         )
@@ -158,46 +158,46 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         set(app_icon_macos "${CMAKE_CURRENT_SOURCE_DIR}/resources/qcsplay.icns")
         set_source_files_properties(${app_icon_macos} PROPERTIES
                    MACOSX_PACKAGE_LOCATION "Resources")
-        qt_add_executable(qcsplay
+        qt_add_executable(Qcsplay
             MANUAL_FINALIZATION
             ${PROJECT_SOURCES}
             ${app_icon_macos}
         )
     endif()
 # Define target properties for Android with Qt 6 as:
-#    set_property(TARGET qcsplay APPEND PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR
+#    set_property(TARGET Qcsplay APPEND PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR
 #                 ${CMAKE_CURRENT_SOURCE_DIR}/android)
 # For more information, see https://doc.qt.io/qt-6/qt-add-executable.html#target-creation
 else()
     if(ANDROID)
-        add_library(qcsplay SHARED
+        add_library(Qcsplay SHARED
             ${PROJECT_SOURCES}
         )
 # Define properties for Android with Qt 5 after find_package() calls as:
 #    set(ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android")
     else()
-        add_executable(qcsplay
+        add_executable(Qcsplay
             ${PROJECT_SOURCES}
         )
     endif()
 endif()
 
 if (LINUX)
-    target_link_libraries(qcsplay PRIVATE Qt${QT_VERSION_MAJOR}::Widgets
+    target_link_libraries(Qcsplay PRIVATE Qt${QT_VERSION_MAJOR}::Widgets
                                                 /usr/lib64/libportaudio.so
                                                 /usr/lib64/libz.so)
 elseif (WIN32)
     if (WIN32_ARM)
-        target_link_libraries(qcsplay PRIVATE Qt${QT_VERSION_MAJOR}::Widgets
+        target_link_libraries(Qcsplay PRIVATE Qt${QT_VERSION_MAJOR}::Widgets
                                                     "C:/Program Files (Arm)/portaudio/lib/portaudio_x64.lib"
                                                     "C:/Program Files (Arm)/zlib/lib/zlib.lib")
     else()
-        target_link_libraries(qcsplay PRIVATE Qt${QT_VERSION_MAJOR}::Widgets
+        target_link_libraries(Qcsplay PRIVATE Qt${QT_VERSION_MAJOR}::Widgets
                                                     "C:/Program Files/portaudio/lib/portaudio_x64.lib"
                                                     "C:/Program Files/zlib/lib/zlib.lib")
     endif()
 elseif (APPLE)
-    target_link_libraries(qcsplay PRIVATE Qt${QT_VERSION_MAJOR}::Widgets
+    target_link_libraries(Qcsplay PRIVATE Qt${QT_VERSION_MAJOR}::Widgets
                                                 "/System/Volumes/Data/usr/local/lib/libportaudio.dylib"
                                                 "/System/Volumes/Data/usr/local/lib/libz.dylib")
 endif()
@@ -209,7 +209,7 @@ endif()
 if(${QT_VERSION} VERSION_LESS 6.1.0)
   set(BUNDLE_ID_OPTION MACOSX_BUNDLE_GUI_IDENTIFIER com.example.qcsplay)
 endif()
-set_target_properties(qcsplay PROPERTIES
+set_target_properties(Qcsplay PROPERTIES
     ${BUNDLE_ID_OPTION}
     MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
     MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
@@ -218,7 +218,7 @@ set_target_properties(qcsplay PROPERTIES
 )
 
 include(GNUInstallDirs)
-install(TARGETS qcsplay
+install(TARGETS Qcsplay
     BUNDLE DESTINATION .
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
@@ -236,5 +236,5 @@ if (LINUX)
 endif()
 
 if(QT_VERSION_MAJOR EQUAL 6)
-    qt_finalize_executable(qcsplay)
+    qt_finalize_executable(Qcsplay)
 endif()
