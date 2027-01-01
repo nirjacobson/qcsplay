@@ -25,6 +25,13 @@ Player::Player(QWidget *parent, Application* app)
     ui->playlistTableView->verticalHeader()->setDefaultSectionSize(16);
     ui->playlistTableView->setDragEnabled(true);
 
+    ui->actionOpenFiles->setShortcuts(QKeySequence::Open);
+    ui->actionOpenFolder->setShortcuts({QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_O)});
+    ui->actionAddFiles->setShortcuts({QKeySequence(Qt::CTRL | Qt::Key_A)});
+    ui->actionAddFolder->setShortcuts({QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_A)});
+    ui->actionSettings->setShortcuts({QKeySequence(Qt::CTRL | Qt::Key_Comma)});
+    ui->actionExit->setShortcuts(QKeySequence::Quit);
+
     connect(ui->actionOpenFiles, &QAction::triggered, this, &Player::openFiles);
     connect(ui->actionOpenFolder, &QAction::triggered, this, &Player::openFolder);
     connect(ui->actionAddFiles, &QAction::triggered, this, &Player::addFiles);
