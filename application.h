@@ -13,10 +13,6 @@
 #include "chromasound/chromasound_dual.h"
 #include "qcsplay.h"
 
-#ifdef Q_OS_LINUX
-#include "chromasound/chromasound_direct.h"
-#endif
-
 class Player;
 
 class Application : public QApplication
