@@ -38,9 +38,16 @@
        </property>
        <item>
         <widget class="QToolButton" name="openButton">
+         <property name="toolTip">
+          <string>Open files</string>
+         </property>
          <property name="text">
           <string/>
          </property>
+        <property name="icon">
+         <iconset resource="../resources.qrc">
+          <normaloff>:/icons/folder.svg</normaloff>:/icons/folder.svg</iconset>
+        </property>
          <property name="autoRaise">
           <bool>false</bool>
          </property>
@@ -60,6 +67,10 @@
          <property name="text">
           <string/>
          </property>
+        <property name="icon">
+         <iconset resource="../resources.qrc">
+          <normaloff>:/icons/add-files.svg</normaloff>:/icons/add-files.svg</iconset>
+        </property>
          <property name="autoRaise">
           <bool>false</bool>
          </property>
@@ -74,9 +85,16 @@
        </item>
        <item>
         <widget class="QToolButton" name="prevButton">
+         <property name="toolTip">
+          <string>Previous track</string>
+         </property>
          <property name="text">
           <string/>
          </property>
+        <property name="icon">
+         <iconset resource="../resources.qrc">
+          <normaloff>:/icons/previous.svg</normaloff>:/icons/previous.svg</iconset>
+        </property>
          <property name="autoRaise">
           <bool>false</bool>
          </property>
@@ -84,8 +102,19 @@
        </item>
        <item>
         <widget class="QToolButton" name="playButton">
+         <property name="toolTip">
+          <string>Play/Pause</string>
+         </property>
          <property name="text">
           <string/>
+         </property>
+        <property name="icon">
+         <iconset resource="../resources.qrc">
+          <normaloff>:/icons/play.svg</normaloff>
+          <normalon>:/icons/pause.svg</normalon>:/icons/play.svg</iconset>
+        </property>
+         <property name="checkable">
+          <bool>true</bool>
          </property>
          <property name="autoRaise">
           <bool>false</bool>
@@ -94,9 +123,16 @@
        </item>
        <item>
         <widget class="QToolButton" name="stopButton">
+         <property name="toolTip">
+          <string>Stop</string>
+         </property>
          <property name="text">
           <string/>
          </property>
+        <property name="icon">
+         <iconset resource="../resources.qrc">
+          <normaloff>:/icons/stop.svg</normaloff>:/icons/stop.svg</iconset>
+        </property>
          <property name="autoRaise">
           <bool>false</bool>
          </property>
@@ -104,9 +140,16 @@
        </item>
        <item>
         <widget class="QToolButton" name="nextButton">
+         <property name="toolTip">
+          <string>Next track</string>
+         </property>
          <property name="text">
           <string/>
          </property>
+        <property name="icon">
+         <iconset resource="../resources.qrc">
+          <normaloff>:/icons/next.svg</normaloff>:/icons/next.svg</iconset>
+        </property>
          <property name="autoRaise">
           <bool>false</bool>
          </property>
@@ -182,36 +225,62 @@
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
   <action name="actionOpenFiles">
+   <property name="icon">
+    <iconset resource="../resources.qrc">
+     <normaloff>:/icons/open.png</normaloff>:/icons/open.png</iconset>
+   </property>
    <property name="text">
     <string>&amp;Open Files...</string>
    </property>
   </action>
   <action name="actionOpenFolder">
+   <property name="icon">
+    <iconset resource="../resources.qrc">
+     <normaloff>:/icons/folder.svg</normaloff>:/icons/folder.svg</iconset>
+   </property>
    <property name="text">
     <string>O&amp;pen Folder...</string>
    </property>
   </action>
   <action name="actionAddFiles">
+   <property name="icon">
+    <iconset resource="../resources.qrc">
+     <normaloff>:/icons/add-files.svg</normaloff>:/icons/add-files.svg</iconset>
+   </property>
    <property name="text">
     <string>&amp;Add Files...</string>
    </property>
   </action>
   <action name="actionAddFolder">
+   <property name="icon">
+    <iconset resource="../resources.qrc">
+     <normaloff>:/icons/add-folder.svg</normaloff>:/icons/add-folder.svg</iconset>
+   </property>
    <property name="text">
     <string>A&amp;dd Folder...</string>
    </property>
   </action>
   <action name="actionClose">
+   <property name="icon">
+    <iconset resource="../resources.qrc">
+     <normaloff>:/icons/exit.png</normaloff>:/icons/exit.png</iconset>
+   </property>
    <property name="text">
     <string>&amp;Close</string>
    </property>
   </action>
   <action name="actionSettings">
+   <property name="icon">
+    <iconset resource="../resources.qrc">
+     <normaloff>:/icons/settings.png</normaloff>:/icons/settings.png</iconset>
+   </property>
    <property name="text">
     <string>&amp;Settings</string>
    </property>
   </action>
  </widget>
- <resources/>
+ <resources>
+  <include location="../resources.qrc"/>
+ </resources>
  <connections/>
 </ui>

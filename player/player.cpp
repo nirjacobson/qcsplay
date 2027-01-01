@@ -1,7 +1,5 @@
 #include "player.h"
 #include "ui_player.h"
-#include "common/transporticonengine.h"
-#include "common/symboliconengine.h"
 
 Player::Player(QWidget *parent, Application* app)
     : QMainWindow(parent)
@@ -14,13 +12,6 @@ Player::Player(QWidget *parent, Application* app)
     ui->setupUi(this);
 
     setAcceptDrops(true);
-
-    ui->openButton->setIcon(SymbolIconEngine::icon(SymbolIconEngine::Folder, ui->openButton));
-    ui->addButton->setIcon(SymbolIconEngine::icon(SymbolIconEngine::Plus, ui->addButton));
-    ui->prevButton->setIcon(TransportIconEngine::icon(TransportIconEngine::Previous, ui->prevButton));
-    ui->playButton->setIcon(TransportIconEngine::icon(TransportIconEngine::Play, ui->playButton));
-    ui->stopButton->setIcon(TransportIconEngine::icon(TransportIconEngine::Stop, ui->stopButton));
-    ui->nextButton->setIcon(TransportIconEngine::icon(TransportIconEngine::Next, ui->nextButton));
 
     // Fit the position readout to the stylesheet's font.
     const QFontMetrics positionMetrics(ui->positionLabel->font());
@@ -131,7 +122,7 @@ void Player::play(const int index)
         ui->playlistTableView->selectionModel()->setCurrentIndex(_playlistTableModel.index(index, 0), QItemSelectionModel::ClearAndSelect);
         _app->chromasound().play(vgm, 0, 0);
     }
-    ui->playButton->setIcon(TransportIconEngine::icon(TransportIconEngine::Pause, ui->playButton));
+    ui->playButton->setChecked(true);
     _timer.start();
 
 }
@@ -155,7 +146,7 @@ void Player::playPause()
         }
     }
 
-    ui->playButton->setIcon(TransportIconEngine::icon(_isPlaying ? TransportIconEngine::Pause : TransportIconEngine::Play, ui->playButton));
+    ui->playButton->setChecked(_isPlaying);
 }
 
 void Player::stop()
@@ -164,7 +155,7 @@ void Player::stop()
     _isPaused = false;
     _currentTrack = 0;
     _app->chromasound().stop();
-    ui->playButton->setIcon(TransportIconEngine::icon(TransportIconEngine::Play, ui->playButton));
+    ui->playButton->setChecked(false);
     _timer.stop();
     frame();
 }
@@ -256,7 +247,7 @@ void Player::frame()
 void Player::chromasoundStopped()
 {
     _isPlaying = false;
-    ui->playButton->setIcon(TransportIconEngine::icon(TransportIconEngine::Play, ui->playButton));
+    ui->playButton->setChecked(false);
     _timer.stop();
     frame();
 }

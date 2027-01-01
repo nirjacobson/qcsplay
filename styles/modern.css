@@ -127,9 +127,13 @@ QMenu {
 }
 
 QMenu::item {
-    padding: 5px 28px 5px 24px;
+    padding: 5px 16px 5px 10px;
     border-radius: 6px;
     background: transparent;
+}
+
+QMenu::icon {
+    left: 8px;
 }
 
 QMenu::item:selected {
@@ -302,6 +306,25 @@ QToolButton::menu-indicator {
 /* Player transport / toolbar buttons are icon-only and compact */
 Player QToolButton {
     padding: 2px;
+}
+
+/* Play/Pause is checkable only to swap its icon; keep it looking like the others */
+Player QToolButton#playButton:checked {
+    background-color: #ffffff;
+    border-color: #d5d9e0;
+}
+
+Player QToolButton#playButton:checked:hover {
+    background-color: #eef1f6;
+    border-color: #c3c9d3;
+}
+
+Player QToolButton#playButton:checked:pressed {
+    background-color: #e2e7ef;
+}
+
+Player QToolButton#playButton:checked:focus {
+    border-color: #3b6ef5;
 }
 
 /* ------------------------------------------------------------------ */
