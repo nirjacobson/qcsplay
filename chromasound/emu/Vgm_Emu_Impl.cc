@@ -133,6 +133,27 @@ void Vgm_Emu_Impl::set_opll_patchset(int patchset)
     ym2413.reset_patch( patchset );
 }
 
+void Vgm_Emu_Impl::set_pcm_discrete(bool discrete)
+{
+    pcm_discrete = discrete;
+}
+
+// Clears per-track PCM playback state. The channel pointers point into
+// pcm_data and inlinePCMPos points into the previously loaded VGM data, so
+// they must not survive into a newly started track.
+void Vgm_Emu_Impl::reset_pcm_playback()
+{
+    for (int i = 0; i < PCM_CHANNELS; i++) {
+        pcm_att[i] = 0;
+        pcm_pos[i] = 0;
+        pcm_size[i] = 0;
+        pcm_start[i] = 0;
+    }
+    inlinePCMPos = NULL;
+    samples = 0;
+    samples_offset = 0;
+}
+
 int Vgm_Emu_Impl::pcm_read()
 {
     int result = 0x00;
@@ -266,8 +287,29 @@ blip_time_t Vgm_Emu_Impl::run_commands( vgm_time_t end_time )
                 int type = pos [1];
                 long size = GET_LE32( pos + 2 );
                 pos += 6;
+
+                // pcm_data may be reallocated; keep any active channels
+                // pointing at the same offsets in the new block.
+                byte const* old_base = pcm_data.begin();
+                long pos_offset[PCM_CHANNELS];
+                long start_offset[PCM_CHANNELS];
+                for (int i = 0; i < PCM_CHANNELS; i++) {
+                    pos_offset[i] = pcm_pos[i] ? pcm_pos[i] - old_base : -1;
+                    start_offset[i] = pcm_start[i] ? pcm_start[i] - old_base : 0;
+                }
+
                 pcm_data.resize(size);
                 memcpy(pcm_data.begin(), pos, size);
+
+                for (int i = 0; i < PCM_CHANNELS; i++) {
+                    if (pos_offset[i] >= 0 && pos_offset[i] < size && start_offset[i] >= 0) {
+                        pcm_pos[i] = pcm_data.begin() + pos_offset[i];
+                        pcm_start[i] = pcm_data.begin() + start_offset[i];
+                    } else {
+                        pcm_pos[i] = 0;
+                        pcm_start[i] = 0;
+                    }
+                }
                 pos += size;
                 break;
             }

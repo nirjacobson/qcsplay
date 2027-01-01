@@ -3,23 +3,26 @@
 
 #include <QTimer>
 #include <QSettings>
-#include <QMutex>
+#include <QMutexLocker>
 #include <QThread>
 
 #include "chromasound.h"
+#include "project/vgmstream.h"
 #include "emu/gme.h"
 #include "emu/Music_Emu.h"
 #include "emu/producer.h"
 #include "emu/audio_output.h"
-#include "formats/vgm.h"
+#include "opl/opll.h"
 
 class Chromasound_Emu : public Chromasound, public Producer<int16_t>
 {
     public:
-        Chromasound_Emu();
+        Chromasound_Emu(const Project& project, int readBufferSize);
         ~Chromasound_Emu();
 
     private:
+        const Project& _project;
+
         class Player;
 
         Music_Emu* _emu;
@@ -37,6 +40,12 @@ class Chromasound_Emu : public Chromasound, public Producer<int16_t>
 
         track_info_t _info;
 
+        VGMStream* _vgmStream;
+        QMap<int, VGMStream::StreamNoteItem*> _keys;
+        bool _startedInteractive;
+
+        QList<VGMStream::StreamItem*> _items;
+
         QMutex _loadLock;
 
         Player* _player;
@@ -45,6 +54,10 @@ class Chromasound_Emu : public Chromasound, public Producer<int16_t>
 
         bool _isSelection;
 
+        Chromasound_Studio::Profile _profile;
+
+        int _readBufferSize;
+
         void setEqualizer();
         void setBufferSizes();
 
@@ -52,12 +65,18 @@ class Chromasound_Emu : public Chromasound, public Producer<int16_t>
     public:
         quint32 position();
         void setPosition(const float pos);
-        void play(const QByteArray& vgm, const int currentOffsetSamples, const int currentOffsetData, const bool isSelection = false);
+        void play(const QByteArray& vgm, const Chromasound_Studio::Profile& profile, const int currentOffsetSamples, const int currentOffsetData, const bool isSelection = false);
         void play();
         void pause();
         void stop();
         bool isPlaying() const;
         bool isPaused() const;
+        void keyOn(const Project& project, const Channel::Type channelType, const ChannelSettings& settings, const int key, const int velocity);
+        void keyOff(int key);
+        void pitchBend(float pitch, int pitchRange);
+        void sync();
+
+        void setOPLLPatchset(OPLL::Type type);
 
         // Producer interface
     public:

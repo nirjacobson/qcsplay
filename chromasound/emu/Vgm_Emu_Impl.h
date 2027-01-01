@@ -39,6 +39,8 @@ class Vgm_Emu_Impl : public Classic_Emu, private Dual_Resampler {
 
         void set_opll_patchset( int patchset );
 
+        void set_pcm_discrete(bool discrete);
+
     protected:
         enum { stereo = 2 };
 
@@ -85,6 +87,7 @@ class Vgm_Emu_Impl : public Classic_Emu, private Dual_Resampler {
         Blip_Synth<blip_med_quality,1> dac_synth;
 
         int pcm_read();
+        void reset_pcm_playback();
 
         byte const* inlinePCMPos = NULL;
         int samples = 0;

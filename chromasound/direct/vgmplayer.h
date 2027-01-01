@@ -6,7 +6,7 @@
 #include <QElapsedTimer>
 #include <QSettings>
 
-#include "qcsplay.h"
+#include "Chromasound_Studio.h"
 
 
 class VGMPlayer : public QThread
@@ -14,10 +14,19 @@ class VGMPlayer : public QThread
         Q_OBJECT
 
     public:
-        explicit VGMPlayer(QObject *parent = nullptr);
+        enum Mode {
+            Playback,
+            Interactive
+        };
+
+        explicit VGMPlayer(QObject* parent = nullptr);
         ~VGMPlayer();
 
         void setVGM(const QByteArray& vgm, const int currentOffsetData);
+        void addVGM(const QByteArray& vgm);
+        void setMode(const Mode mode);
+
+        void uploadPCM(const QByteArray& pcm);
 
         bool isPlaying() const;
         bool isPaused() const;
@@ -33,6 +42,8 @@ class VGMPlayer : public QThread
         void setTime(const uint32_t time);
 
         void fillWithPCM(const bool enable);
+
+        void setProfile(const Chromasound_Studio::Profile& profile);
 
     signals:
         void pcmUploadStarted();
@@ -54,6 +65,8 @@ class VGMPlayer : public QThread
             DISCRETE_PCM,
             INTEGR8D_PCM
         } Command;
+
+        Mode _mode;
 
         int _spiFd;
 
@@ -81,6 +94,9 @@ class VGMPlayer : public QThread
         QElapsedTimer _spiTimer;
 
         bool _fillWithPCM;
+        bool _discretePCM;
+
+        Chromasound_Studio::Profile _profile;
 
         quint32 fletcher32(const QByteArray& data);
         quint32 _lastPCMBlockChecksum;
@@ -88,7 +104,11 @@ class VGMPlayer : public QThread
         void spi_write_wait(uint8_t val);
         void spi_xfer_wait(uint8_t* tx, uint8_t* rx);
 
+        void runInteractive();
         void runPlayback();
+
+
+        void uploadPCMInner(const QByteArray& pcm);
 
         // QThread interface
     protected:

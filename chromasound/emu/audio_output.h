@@ -183,9 +183,12 @@ void AudioOutput<T>::destroy() {
         return;
     }
 
-    delete _instance;
-    _instance = nullptr;
     _inited = false;
+    _running = false;
+
+    AudioOutput* instance = _instance;
+    _instance = nullptr;
+    delete instance;
 }
 
 template <typename T>

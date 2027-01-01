@@ -1,10 +1,11 @@
 #include "vgmplayer.h"
 #include "spi.h"
 
-int VGMPlayer::SPI_DELAY = 40000;
+int VGMPlayer::SPI_DELAY = 60000;
 
-VGMPlayer::VGMPlayer(QObject *parent)
+VGMPlayer::VGMPlayer(QObject* parent)
     : QThread{parent}
+    , _mode(Mode::Interactive)
     , _time(0)
     , _position(0)
     , _stop(false)
@@ -14,6 +15,8 @@ VGMPlayer::VGMPlayer(QObject *parent)
     , _playing(false)
     , _lastPCMBlockChecksum(0)
     , _fillWithPCM(false)
+    , _discretePCM(true)
+    , _profile(Chromasound_Studio::ChromasoundProPreset)
 {
     _spiFd = spi_init();
 }
@@ -69,6 +72,81 @@ void VGMPlayer::setVGM(const QByteArray& vgm, const int currentOffsetData)
     _position = _currentOffsetData;
 
     _vgmLock.unlock();
+}
+
+void VGMPlayer::addVGM(const QByteArray& vgm)
+{
+    _vgmLock.lock();
+    _vgm.append(vgm);
+    _vgmLock.unlock();
+}
+
+void VGMPlayer::setMode(const Mode mode)
+{
+    _mode = mode;
+
+    if (_mode == Mode::Interactive) {
+        _vgm.clear();
+    }
+}
+
+void VGMPlayer::uploadPCMInner(const QByteArray& pcm) {
+    uint8_t rx, tx;
+    uint16_t space;
+
+    emit pcmUploadStarted();
+    uint32_t position = 0;
+    while (true) {
+        _stopLock.lock();
+        bool stop = _stop;
+        _stopLock.unlock();
+        if (stop) {
+            return;
+        }
+
+        spi_write_wait(REPORT_SPACE);
+        spi_xfer_wait(&tx, &rx);
+        space = rx;
+        spi_xfer_wait(&tx, &rx);
+        space |= (int)rx << 8;
+
+        if (space > 0) {
+            int remaining = pcm.size() - position;
+            long count = space < remaining ? space : remaining;
+
+            if (count > 0) {
+                spi_write_wait(RECEIVE_DATA);
+
+                for (int i = 0; i < 4; i++) {
+                    spi_write_wait(((char*)&count)[i]);
+                }
+
+                for (int i = 0; i < count; i++) {
+                    spi_write_wait(pcm[position++]);
+                }
+            }
+
+            if (count == remaining) {
+                break;
+            }
+        }
+    }
+
+    _lastPCMBlockChecksum = fletcher32(pcm);
+    emit pcmUploadFinished();
+}
+
+void VGMPlayer::uploadPCM(const QByteArray& pcm)
+{
+    stop();
+    quit();
+    wait();
+
+    _stop = false;
+
+    uploadPCMInner(pcm);
+
+    start();
 }
 
 bool VGMPlayer::isPlaying() const
@@ -142,6 +220,11 @@ void VGMPlayer::fillWithPCM(const bool enable)
     _fillWithPCM = enable;
 }
 
+void VGMPlayer::setProfile(const Chromasound_Studio::Profile& profile)
+{
+    _profile = profile;
+}
+
 quint32 VGMPlayer::fletcher32(const QByteArray& data)
 {
     quint32 c0, c1, i;
@@ -149,16 +232,16 @@ quint32 VGMPlayer::fletcher32(const QByteArray& data)
     len = (len + 1) & ~1;
 
     for (c0 = c1 = i = 0; len > 0; ) {
-        quint32 blocklen = len;
-        if (blocklen > 360*2) {
-            blocklen = 360*2;
+        quint32 blockLen = len;
+        if (blockLen > 360*2) {
+            blockLen = 360*2;
         }
-        len -= blocklen;
+        len -= blockLen;
 
         do {
             c0 = c0 + data[i++];
             c1 = c1 + c0;
-        } while ((blocklen -= 2));
+        } while ((blockLen -= 2));
 
         c0 = c0 % 65535;
         c1 = c1 % 65535;
@@ -182,7 +265,75 @@ void VGMPlayer::spi_xfer_wait(uint8_t* tx, uint8_t* rx)
 }
 
 void VGMPlayer::run() {
-    runPlayback();
+    SPI_DELAY = _profile.pcmStrategy() == Chromasound_Studio::PCMStrategy::RANDOM ? 60000 : 20000;
+    _discretePCM = _profile.discretePCM();
+
+    if (_mode == Mode::Interactive) {
+        runInteractive();
+    } else {
+        runPlayback();
+    }
+}
+
+void VGMPlayer::runInteractive()
+{
+    uint8_t rx, tx;
+    uint16_t space;
+
+    _paused = false;
+    _stop = false;
+
+    bool fillWithPCM = _fillWithPCM;
+    bool discretePCM = _discretePCM;
+
+    while (true) {
+        _stopLock.lock();
+        bool stop = _stop;
+        _stopLock.unlock();
+        if (stop) {
+            break;
+        }
+
+        spi_write_wait(REPORT_SPACE);
+        spi_xfer_wait(&tx, &rx);
+        space = rx;
+        spi_xfer_wait(&tx, &rx);
+        space |= (int)rx << 8;
+
+        if (space > 0) {
+            _vgmLock.lock();
+            int remaining = _vgm.size() - _position;
+            long count = space < remaining ? space : remaining;
+
+            if (_vgm.isEmpty() && _profile.pcmStrategy() == Chromasound_Studio::PCMStrategy::INLINE) {
+                spi_write_wait(RESET);
+            }
+
+            if (count > 0) {
+                spi_write_wait(RECEIVE_DATA);
+
+                for (int i = 0; i < 4; i++) {
+                    spi_write_wait(((char*)&count)[i]);
+                }
+
+                for (int i = 0; i < count; i++) {
+                    spi_write_wait(_vgm[_position++]);
+                }
+            }
+
+            _vgmLock.unlock();
+        }
+
+        if (_fillWithPCM != fillWithPCM) {
+            spi_write_wait(_fillWithPCM ? FILL_WITH_PCM : STOP_FILL_WITH_PCM);
+            fillWithPCM = _fillWithPCM;
+        }
+
+        if (_discretePCM != discretePCM) {
+            spi_write_wait(_discretePCM ? DISCRETE_PCM : INTEGR8D_PCM);
+            discretePCM = _discretePCM;
+        }
+    }
 }
 
 void VGMPlayer::runPlayback()
@@ -207,49 +358,12 @@ void VGMPlayer::runPlayback()
             _lastPCMBlockChecksum = fletcher32(_pcmBlock);
 
             if (lastPCMBlockChecksum != _lastPCMBlockChecksum) {
-                emit pcmUploadStarted();
-                uint32_t position = 0;
-                while (true) {
-                    _stopLock.lock();
-                    bool stop = _stop;
-                    _stopLock.unlock();
-                    if (stop) {
-                        return;
-                    }
-
-                    spi_write_wait(REPORT_SPACE);
-                    spi_xfer_wait(&tx, &rx);
-                    space = rx;
-                    spi_xfer_wait(&tx, &rx);
-                    space |= (int)rx << 8;
-
-                    if (space > 0) {
-                        int remaining = _pcmBlock.size() - position;
-                        long count = space < remaining ? space : remaining;
-
-                        if (count > 0) {
-                            spi_write_wait(RECEIVE_DATA);
-
-                            for (int i = 0; i < 4; i++) {
-                                spi_write_wait(((char*)&count)[i]);
-                            }
-
-                            for (int i = 0; i < count; i++) {
-                                spi_write_wait(_pcmBlock[position++]);
-                            }
-                        }
-
-                        if (count == remaining) {
-                            break;
-                        }
-                    }
-                }
-                emit pcmUploadFinished();
+                uploadPCMInner(_pcmBlock);
             }
         }
     }
 
-    spi_write_wait(DISCRETE_PCM);
+    spi_write_wait(_discretePCM ? DISCRETE_PCM : INTEGR8D_PCM);
 
     _timer.start();
     _playing = true;

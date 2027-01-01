@@ -403,6 +403,8 @@ blargg_err_t Vgm_Emu::start_track_( int track )
     psg.reset( GET_LE16( header().noise_feedback ), header().noise_width );
     ssg.reset();
 
+    reset_pcm_playback();
+
     dac_disabled = 0;
     pos          = data + header_size;
     // pcm_data    = pos;

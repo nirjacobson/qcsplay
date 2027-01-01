@@ -1,7 +1,7 @@
 #include "chromasound_emu.h"
 #include "emu/Vgm_Emu.h"
 #include "emu/Data_Reader.h"
-#include "qcsplay.h"
+#include "Chromasound_Studio.h"
 
 static bool log_err(blargg_err_t err)
 {
@@ -10,16 +10,18 @@ static bool log_err(blargg_err_t err)
     return !!err;
 }
 
-static void log_warning(Music_Emu * emu)
+static void log_warning(Music_Emu* emu)
 {
-    const char *str = emu->warning();
+    const char* str = emu->warning();
     if (str)
         fprintf(stderr, "%s\n", str);
 }
 
-Chromasound_Emu::Chromasound_Emu()
+Chromasound_Emu::Chromasound_Emu(const Project& project, int readBufferSize)
     : _position(0)
     , _positionOffset(0)
+    , _project(project)
+    , _startedInteractive(false)
     , _buffer(0)
     , _bufferIdx(0)
     , _player(new Player(*this))
@@ -27,7 +29,22 @@ Chromasound_Emu::Chromasound_Emu()
     , _paused(false)
     , _haveInfo(false)
     , _isSelection(false)
+    , _readBufferSize(readBufferSize)
+    , _profile(Chromasound_Studio::ChromasoundProPreset)
 {
+#ifdef Q_OS_WIN
+    QSettings settings(Chromasound_Studio::SettingsFile, QSettings::IniFormat);
+#else
+    QSettings settings(Chromasound_Studio::Organization, Chromasound_Studio::Application);
+#endif
+    bool isChromasound = settings.value(Chromasound_Studio::IsChromasoundKey, Chromasound_Studio::ChromasoundProPreset.isChromasound()).toBool();
+    bool discretePCM = settings.value(Chromasound_Studio::DiscretePCMKey, Chromasound_Studio::ChromasoundProPreset.discretePCM()).toBool();
+    bool usePCMSRAM = settings.value(Chromasound_Studio::UsePCMSRAMKey, Chromasound_Studio::ChromasoundProPreset.usePCMSRAM()).toBool();
+    Chromasound_Studio::PCMStrategy pcmStrategy = Chromasound_Studio::pcmStrategyFromString(settings.value(Chromasound_Studio::PCMStrategyKey, Chromasound_Studio::ChromasoundProPreset.pcmStrategy()).toString());
+    _profile = Chromasound_Studio::Profile(pcmStrategy, isChromasound, discretePCM, usePCMSRAM);
+
+    _vgmStream = new VGMStream(_profile);
+
     _type = gme_vgm_type;
     _emu = gme_new_emu(_type, 44100);
     _emu->ignore_silence(true);
@@ -48,8 +65,10 @@ Chromasound_Emu::~Chromasound_Emu()
 
     delete _player;
 
-    delete _buffers[0];
-    delete _buffers[1];
+    delete [] _buffers[0];
+    delete [] _buffers[1];
+
+    delete _vgmStream;
 
     gme_delete(_emu);
 }
@@ -57,13 +76,13 @@ Chromasound_Emu::~Chromasound_Emu()
 void Chromasound_Emu::setEqualizer()
 {
 #ifdef Q_OS_WIN
-    QSettings settings(QCSPlay::SettingsFile, QSettings::IniFormat);
+    QSettings settings(Chromasound_Studio::SettingsFile, QSettings::IniFormat);
 #else
-    QSettings settings(QCSPlay::Organization, QCSPlay::Application);
+    QSettings settings(Chromasound_Studio::Organization, Chromasound_Studio::Application);
 #endif
 
-    int _bass = settings.value(QCSPlay::EqualizerBassKey, 0).toInt();
-    int _treble = settings.value(QCSPlay::EqualizerTrebleKey, 0).toInt();
+    int _bass = settings.value(Chromasound_Studio::EqualizerBassKey, 0).toInt();
+    int _treble = settings.value(Chromasound_Studio::EqualizerTrebleKey, 0).toInt();
 
     Music_Emu::equalizer_t eq;
 
@@ -81,19 +100,18 @@ void Chromasound_Emu::setEqualizer()
 void Chromasound_Emu::setBufferSizes()
 {
 #ifdef Q_OS_WIN
-    QSettings settings(QCSPlay::SettingsFile, QSettings::IniFormat);
+    QSettings settings(Chromasound_Studio::SettingsFile, QSettings::IniFormat);
 #else
-    QSettings settings(QCSPlay::Organization, QCSPlay::Application);
+    QSettings settings(Chromasound_Studio::Organization, Chromasound_Studio::Application);
 #endif
 
-    int audioBufferSize = settings.value(QCSPlay::AudioBufferSizeKey, 1024).toInt();
-    int readBufferSize = settings.value(QCSPlay::ReadBufferSizeKey, 1).toInt();
+    int audioBufferSize = settings.value(Chromasound_Studio::AudioBufferSizeKey, 1024).toInt();
 
-    _framesPerReadBuffer = audioBufferSize * readBufferSize;
+    _framesPerReadBuffer = audioBufferSize * _readBufferSize;
 
     if (_buffers[0] != nullptr && _buffers[1] != nullptr) {
-        delete _buffers[0];
-        delete _buffers[1];
+        delete [] _buffers[0];
+        delete [] _buffers[1];
     }
 
     _buffers[0] = new Music_Emu::sample_t[_framesPerReadBuffer * 2];
@@ -135,14 +153,20 @@ quint32 Chromasound_Emu::position()
 
 void Chromasound_Emu::setPosition(const float pos)
 {
-
+    _positionOffset = pos / _project.tempo() * 60 * 44100;
+    _position = 0;
 }
 
-void Chromasound_Emu::play(const QByteArray& vgm, const int currentOffsetSamples, const int currentOffsetData, const bool isSelection)
+void Chromasound_Emu::play(const QByteArray& vgm, const Chromasound_Studio::Profile& profile, const int currentOffsetSamples, const int currentOffsetData, const bool isSelection)
 {
+    deactivate();
+
+    QMutexLocker locker(&_loadLock);
+
     Vgm_Emu_Impl* impl = dynamic_cast<Vgm_Emu_Impl*>(_emu);
 
-    deactivate();
+    impl->set_pcm_discrete(profile.discretePCM());
+
     Mem_File_Reader reader(vgm.constData(), vgm.size());
     if (log_err(_emu->load(reader)))
         return;
@@ -168,13 +192,14 @@ void Chromasound_Emu::play(const QByteArray& vgm, const int currentOffsetSamples
             return;
     }
 
+    _startedInteractive = false;
+
     setEqualizer();
 
-    _loadLock.lock();
     _bufferIdx = 0;
     _player->buffer(_buffer);
     _player->action(Player::Action::Load);
-    _loadLock.unlock();
+    locker.unlock();
 
     _stopped = false;
     _paused = false;
@@ -184,7 +209,10 @@ void Chromasound_Emu::play(const QByteArray& vgm, const int currentOffsetSamples
 void Chromasound_Emu::play()
 {
     deactivate();
+
+    _loadLock.lock();
     setEqualizer();
+    _loadLock.unlock();
 
     _stopped = false;
     _paused = false;
@@ -204,26 +232,11 @@ void Chromasound_Emu::stop()
     _paused = false;
     _position = 0;
     _positionOffset = 0;
-    QByteArray data;
-    data.prepend(VGM::generateHeader(data, -1, 0, 0, false));
-    data.append(0x66);
-    Mem_File_Reader reader(data.constData(), data.size());
+    _startedInteractive = false;
 
-    if (log_err(_emu->load(reader)))
-        return;
+    _vgmStream->reset();
 
-    log_warning(_emu);
-
-    Vgm_Emu_Impl* impl = dynamic_cast<Vgm_Emu_Impl*>(_emu);
-    impl->reset();
-
-    // start track
-    if (log_err(_emu->start_track(0)))
-        return;
-
-    log_warning(_emu);
-
-    setEqualizer();
+    deactivate();
 
     emit stopped();
 }
@@ -236,6 +249,246 @@ bool Chromasound_Emu::isPlaying() const
 bool Chromasound_Emu::isPaused() const
 {
     return _paused;
+}
+
+void Chromasound_Emu::keyOn(const Project& project, const Channel::Type channelType, const ChannelSettings& settings, const int key, const int velocity)
+{
+    if (isPlaying()) return;
+
+    VGMStream::StreamNoteItem* sni = new VGMStream::StreamNoteItem(0, channelType, nullptr, Note(key, channelType == Channel::PCM ? 4 : 0, velocity), &settings);
+
+    _keys[key] = sni;
+
+    if (channelType == Channel::Type::FM) {
+        VGMStream::StreamLFOItem* sli = new VGMStream::StreamLFOItem(0, project.lfoMode());
+        _items.append(sli);
+    }
+
+    if (!_startedInteractive) {
+        if (project.usesSSG()) {
+            VGMStream::StreamNoiseFrequencyItem* nfi = new VGMStream::StreamNoiseFrequencyItem(0, project.ssgNoiseFrequency());
+            _items.append(nfi);
+
+            VGMStream::StreamEnvelopeFrequencyItem* efi = new VGMStream::StreamEnvelopeFrequencyItem(0, project.ssgEnvelopeFrequency());
+            _items.append(efi);
+
+            VGMStream::StreamEnvelopeShapeItem* esi = new VGMStream::StreamEnvelopeShapeItem(0, project.ssgEnvelopeShape());
+            _items.append(esi);
+        }
+
+        if (project.usesOPL()) {
+            VGMStream::StreamUserToneItem* uti = new VGMStream::StreamUserToneItem(0, project.userTone());
+            _items.append(uti);
+        }
+    }
+
+    _vgmStream->assignChannel(project, sni, _items);
+    _items.append(sni);
+}
+
+void Chromasound_Emu::keyOff(int key)
+{
+    if (isPlaying()) return;
+
+    if (!_keys.contains(key)) return;
+
+    VGMStream::StreamNoteItem* sni = new VGMStream::StreamNoteItem(*_keys[key]);
+
+    _vgmStream->releaseChannel(sni->type(), sni->channel());
+    sni->setOn(false);
+    _items.append(sni);
+}
+
+void Chromasound_Emu::pitchBend(float pitch, int pitchRange)
+{
+    QByteArray data;
+
+    for (int key : _keys.keys()) {
+        VGMStream::StreamPitchItem* pitchItem = new VGMStream::StreamPitchItem(0, _keys[key]->type(), nullptr, pitch, pitchRange, _keys[key]->channelSettings()->octaveOffset());
+        pitchItem->setChannel(_keys[key]->channel());
+        _vgmStream->encodePitchItem(pitchItem, _keys[key]->note(), data);
+        _items.append(pitchItem);
+    }
+
+    Mem_File_Reader reader(data.constData(), data.size());
+
+    QMutexLocker locker(&_loadLock);
+
+    _startedInteractive = true;
+
+    if (log_err(_emu->append(reader)))
+        return;
+
+}
+
+void Chromasound_Emu::sync()
+{
+    if (isPlaying()) return;
+
+    QByteArray data;
+
+    _vgmStream->encode(_project, _items, data);
+
+    bool havePCM = false;
+    for (VGMStream::StreamItem* item : _items) {
+        VGMStream::StreamNoteItem* sni;
+        if ((sni = dynamic_cast<VGMStream::StreamNoteItem*>(item))) {
+            if (sni->on()) {
+                if (sni->type() == Channel::Type::PCM) {
+                    havePCM = true;
+                }
+            } else {
+                _keys.remove(sni->note().key());
+            }
+        }
+    }
+
+    if (!_startedInteractive && _project.usesRhythm()) {
+        QByteArray enableRhythm;
+
+        enableRhythm.append((unsigned char)0x51);
+        enableRhythm.append((unsigned char)0x16);
+        enableRhythm.append((unsigned char)0x20);
+
+        enableRhythm.append((unsigned char)0x51);
+        enableRhythm.append((unsigned char)0x17);
+        enableRhythm.append((unsigned char)0x50);
+
+        enableRhythm.append((unsigned char)0x51);
+        enableRhythm.append((unsigned char)0x18);
+        enableRhythm.append((unsigned char)0xC0);
+
+        enableRhythm.append((unsigned char)0x51);
+        enableRhythm.append((unsigned char)0x26);
+        enableRhythm.append((unsigned char)0x05);
+
+        enableRhythm.append((unsigned char)0x51);
+        enableRhythm.append((unsigned char)0x27);
+        enableRhythm.append((unsigned char)0x05);
+
+        enableRhythm.append((unsigned char)0x51);
+        enableRhythm.append((unsigned char)0x28);
+        enableRhythm.append((unsigned char)0x01);
+
+        data.prepend(enableRhythm);
+    }
+
+    if (havePCM) {
+        if (_profile.pcmStrategy() == Chromasound_Studio::PCMStrategy::INLINE) {
+            _items.append(new VGMStream::StreamEndItem(4));
+            QByteArray pcm = _vgmStream->encodeStandardPCM(_project, _items);
+
+            QByteArray pcmData;
+            quint32 s = pcm.size() / 2;
+
+            for (quint32 i = 0; i < s; i++) {
+                pcmData.append(pcm[i * 2]);
+
+            }
+            data.append((unsigned char)0x97);
+            data.append((unsigned char)0xFE);
+            data.append((char*)&s, sizeof(s));
+            data.append(pcmData);
+        } else if (_profile.pcmStrategy() == Chromasound_Studio::PCMStrategy::SEQUENTIAL) {
+            _items.append(new VGMStream::StreamEndItem(4));
+            QByteArray pcm = _vgmStream->encodeStandardPCM(_project, _items);
+            quint32 dataBlockSize = pcm.size();
+
+            if (dataBlockSize > 0) {
+                QByteArray pcmBlock;
+                pcmBlock.append((unsigned char)0x67);
+                pcmBlock.append((unsigned char)0x66);
+                pcmBlock.append((unsigned char)0x00);
+                pcmBlock.append((char*)&dataBlockSize, sizeof(dataBlockSize));
+                pcmBlock.append(pcm);
+                pcmBlock.append((unsigned char)0x52);
+                pcmBlock.append((unsigned char)0x2B);
+                pcmBlock.append((unsigned char)0x80);
+
+                data.prepend(pcmBlock);
+
+                data.append((unsigned char)0xE0);
+                data.append((unsigned char)0x00);
+                data.append((unsigned char)0x00);
+                data.append((unsigned char)0x00);
+                data.append((unsigned char)0x00);
+
+                if (_profile.isChromasound()) {
+                    data.append((unsigned char)0x96);
+                    data.append((char*)&dataBlockSize, sizeof(dataBlockSize));
+                } else {
+                    for (quint32 i = 0; i < dataBlockSize; i++) {
+                        data.append((unsigned char)0x81);
+                    }
+                }
+            }
+        } else if (!_startedInteractive) {
+            QFile romFile(_project.pcmFile());
+            (void)romFile.open(QIODevice::ReadOnly);
+            QByteArray dataBlock = romFile.readAll();
+            romFile.close();
+            quint32 dataBlockSize = dataBlock.size();
+
+            if (dataBlockSize > 0) {
+                QByteArray pcmBlock;
+                pcmBlock.append((unsigned char)0x67);
+                pcmBlock.append((unsigned char)0x66);
+                pcmBlock.append((unsigned char)0x00);
+                pcmBlock.append((char*)&dataBlockSize, sizeof(dataBlockSize));
+                pcmBlock.append(dataBlock);
+                pcmBlock.append((unsigned char)0x52);
+                pcmBlock.append((unsigned char)0x2B);
+                pcmBlock.append((unsigned char)0x80);
+
+                data.prepend(pcmBlock);
+            }
+        }
+    }
+
+    QMutexLocker locker(&_loadLock);
+
+    _emu->set_fill_past_end_with_pcm(havePCM);
+
+    for (VGMStream::StreamItem* item : _items) {
+        VGMStream::StreamNoteItem* sni;
+        if ((sni = dynamic_cast<VGMStream::StreamNoteItem*>(item))) {
+            if (sni->on()) {
+                continue;
+            }
+        }
+        delete item;
+    }
+
+    _items.clear();
+
+    if (!_startedInteractive) {
+        data.prepend(_vgmStream->generateHeader(_project, data, -1, 0, 0, false));
+    }
+
+    Mem_File_Reader reader(data.constData(), data.size());
+
+    if (!_startedInteractive) {
+        if (log_err(_emu->load(reader)))
+            return;
+    } else {
+        if (log_err(_emu->append(reader)))
+            return;
+    }
+
+    log_warning(_emu);
+
+    if (!_startedInteractive) {
+        // start track
+        if (log_err(_emu->start_track(0)))
+            return;
+
+        log_warning(_emu);
+    }
+
+    if (!_startedInteractive) {
+        _startedInteractive = true;
+        activate();
+    }
 }
 
 int16_t* Chromasound_Emu::next(int size)
@@ -261,6 +514,12 @@ int16_t* Chromasound_Emu::next(int size)
     }
 
     return addr;
+}
+
+void Chromasound_Emu::setOPLLPatchset(OPLL::Type type)
+{
+    QMutexLocker locker(&_loadLock);
+    dynamic_cast<Vgm_Emu*>(_emu)->set_opll_patchset(static_cast<int>(type));
 }
 
 Chromasound_Emu::Player::Player(Chromasound_Emu& emu)
@@ -305,11 +564,13 @@ void Chromasound_Emu::Player::run()
                 _emu._emu->play(_emu._framesPerReadBuffer * 2, _emu._buffers[_buffer]);
                 _emu._loadLock.unlock();
 
-                if (action() == Action::Exit) {
+                _actionLock.lock();
+                if (_action == Action::Exit) {
+                    _actionLock.unlock();
                     return;
                 }
-
-                action(Action::Idle);
+                _action = Action::Idle;
+                _actionLock.unlock();
                 break;
             case Exit:
                 return;
