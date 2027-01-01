@@ -32,7 +32,7 @@ Player::Player(QWidget *parent, Application* app)
 
     connect(ui->actionSettings, &QAction::triggered, this, &Player::settingsTriggered);
 
-    connect(ui->actionClose, &QAction::triggered, this, &Player::close);
+    connect(ui->actionExit, &QAction::triggered, this, &Player::close);
 
     connect(ui->openButton, &QToolButton::clicked, this, &Player::openFiles);
     connect(ui->addButton, &QToolButton::clicked, this, &Player::addFiles);
