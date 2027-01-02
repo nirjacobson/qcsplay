@@ -90,14 +90,22 @@ void Application::setupChromasound()
         delete _chromasound;
     }
 
-    _output = AudioOutput<int16_t>::instance();
-    _output->init();
+    QString outputDevice = settings.value(QCSPlay::OutputDeviceKey, QCSPlay::Emulator).toString();
 
-    QString outputDevice = settings.value(QCSPlay::EmulatorOutputDeviceKey, QString::fromStdString(AudioOutput<int16_t>::instance()->devices()[AudioOutput<int16_t>::instance()->defaultDeviceIndex()])).toString();
-    _output->open(outputDevice.toStdString(), audioBufferSize);
-    _chromasound = new Chromasound_Emu(readBufferSize);
-    _output->producer(dynamic_cast<Chromasound_Emu*>(_chromasound));
-    _output->start();
+    if (outputDevice == QCSPlay::Emulator) {
+        _output = AudioOutput<int16_t>::instance();
+        _output->init();
+
+        QString emuOutputDevice = settings.value(QCSPlay::EmulatorOutputDeviceKey, QString::fromStdString(AudioOutput<int16_t>::instance()->devices()[AudioOutput<int16_t>::instance()->defaultDeviceIndex()])).toString();
+        _output->open(emuOutputDevice.toStdString(), audioBufferSize);
+        _chromasound = new Chromasound_Emu(readBufferSize);
+        _output->producer(dynamic_cast<Chromasound_Emu*>(_chromasound));
+        _output->start();
+    } else if (outputDevice == QCSPlay::ChromasoundDirect) {
+#ifdef Q_OS_LINUX
+        _chromasound = new Chromasound_Direct();
+#endif
+    }
 
     connect(_chromasound, &Chromasound::pcmUploadStarted, this, &Application::pcmUploadStarted);
     connect(_chromasound, &Chromasound::pcmUploadFinished, this, &Application::pcmUploadFinished);

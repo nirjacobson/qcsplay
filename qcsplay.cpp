@@ -12,3 +12,4 @@ const QString QCSPlay::ReadBufferSizeKey = "buffserSize/read";
 const QString QCSPlay::ChromasoundTypeKey = "chromasoundType";
 const QString QCSPlay::Emulator = "emulator";
 const QString QCSPlay::ChromasoundDirect = "chromasoundDirect";
+

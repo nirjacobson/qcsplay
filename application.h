@@ -8,9 +8,10 @@
 #include <QProcess>
 
 #include "chromasound/chromasound.h"
-#include "chromasound/chromasound_standin.h"
 #include "chromasound/chromasound_emu.h"
-#include "chromasound/chromasound_dual.h"
+#ifdef Q_OS_LINUX
+#include "chromasound/chromasound_direct.h"
+#endif
 #include "qcsplay.h"
 
 class Player;
@@ -45,6 +46,7 @@ class Application : public QApplication
     signals:
         void pcmUploadStarted();
         void pcmUploadFinished();
+        void chromasoundStopped();
         void compileStarted();
         void compileFinished();
 

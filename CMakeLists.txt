@@ -115,6 +115,20 @@ set(PROJECT_SOURCES
     resources.qrc
 )
 
+if (LINUX)
+    set (PROJECT_SOURCES
+            ${PROJECT_SOURCES}
+            chromasound/chromasound_direct.cpp
+            chromasound/chromasound_direct.h
+            chromasound/direct/vgmplayer.cpp
+            chromasound/direct/vgmplayer.h
+            chromasound/direct/gpio.h
+            chromasound/direct/gpio.cpp
+            chromasound/direct/spi.h
+            chromasound/direct/spi.cpp
+    )
+endif()
+
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
     if (WIN32)
         set(app_icon_resource_windows "${CMAKE_CURRENT_SOURCE_DIR}/resources/qcsplay.rc")

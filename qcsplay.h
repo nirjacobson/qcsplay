@@ -5,13 +5,6 @@
 
 class QCSPlay {
     public:
-        enum PCMStrategy {
-            NONE,
-            INLINE,
-            SEQUENTIAL,
-            RANDOM
-        };
-
         static const QString Organization;
         static const QString Application;
 
